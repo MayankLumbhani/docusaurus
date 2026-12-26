@@ -219,6 +219,44 @@ describe('normalizeIndex', () => {
   });
 });
 
+describe('per-index contextualSearch', () => {
+  it('lets an index opt out of the global contextual search', () => {
+    expect(
+      normalizeIndex(
+        {
+          name: 'api-reference',
+          contextualSearch: false,
+          searchParameters: {facetFilters: ['type:content']},
+        },
+        {contextualFacetFilters, contextualSearch: true},
+      ),
+    ).toEqual({
+      name: 'api-reference',
+      searchParameters: {facetFilters: ['type:content']},
+    });
+  });
+
+  it('lets an index opt in when the global contextual search is off', () => {
+    expect(
+      normalizeIndex(
+        {name: 'docs', contextualSearch: true},
+        {contextualFacetFilters, contextualSearch: false},
+      ),
+    ).toEqual({
+      name: 'docs',
+      searchParameters: {facetFilters: contextualFacetFilters},
+    });
+  });
+
+  it('strips the Docusaurus-only option before DocSearch', () => {
+    const normalized = normalizeIndex(
+      {name: 'api-reference', contextualSearch: false},
+      {contextualFacetFilters, contextualSearch: true},
+    );
+    expect(normalized).not.toHaveProperty('contextualSearch');
+  });
+});
+
 describe('normalizeIndices', () => {
   it('normalizes multiple indices', () => {
     expect(
@@ -235,6 +273,18 @@ describe('normalizeIndices', () => {
         name: 'index-2',
         searchParameters: {facetFilters: contextualFacetFilters},
       },
+    ]);
+  });
+
+  it('applies the per-index option to each index', () => {
+    expect(
+      normalizeIndices(
+        ['docs', {name: 'api-reference', contextualSearch: false}],
+        {contextualFacetFilters, contextualSearch: true},
+      ),
+    ).toEqual([
+      {name: 'docs', searchParameters: {facetFilters: contextualFacetFilters}},
+      {name: 'api-reference', searchParameters: {facetFilters: []}},
     ]);
   });
 });

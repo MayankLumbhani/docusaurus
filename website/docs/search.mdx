@@ -104,7 +104,7 @@ export default {
       // Public API key: it is safe to commit it
       apiKey: 'YOUR_SEARCH_API_KEY',
 
-      // The indices to search: names, or {name, searchParameters} objects
+      // The indices to search: names, or {name, searchParameters, contextualSearch} objects
       indices: ['YOUR_INDEX_NAME'],
 
       // Optional: see doc section below
@@ -142,7 +142,7 @@ Refer to the [official DocSearch documentation](https://docsearch.algolia.com/do
 With multiple indices:
 
 - The search modal searches all of them, the search page only the first one.
-- [Contextual search](#contextual-search) filters apply to all of them: an index without the `language` and `docusaurus_tag` attributes returns no results.
+- [Contextual search](#contextual-search) filters apply to all of them by default: an index without the `language` and `docusaurus_tag` attributes returns no results. Such an index can opt out with its own `contextualSearch: false` option (see below).
 
 :::
 
@@ -216,6 +216,25 @@ export default {
 Refer to the relevant [Algolia faceting documentation](https://www.algolia.com/doc/guides/managing-results/refine-results/faceting/).
 
 :::
+
+An index can also override the global option, which is useful when searching an additional index that doesn't have the `language` and `docusaurus_tag` attributes (for example an API reference or a changelog indexed by another tool):
+
+```js title="docusaurus.config.js"
+export default {
+  themeConfig: {
+    algolia: {
+      // highlight-start
+      indices: [
+        'YOUR_INDEX_NAME',
+        {name: 'api-reference', contextualSearch: false},
+      ],
+      // highlight-end
+    },
+  },
+};
+```
+
+The global `contextualSearch` remains the default of every index, and an index's own `searchParameters.facetFilters` still apply. The search page only searches the first index, so it follows that index's option. [Ask AI](#ask-ai-contextual-search) follows the option of the index with the same name when it is part of `indices`, and the global option otherwise.
 
 :::warning Contextual search doesn't work?
 

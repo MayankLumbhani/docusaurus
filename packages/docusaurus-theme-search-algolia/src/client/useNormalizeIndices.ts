@@ -10,14 +10,26 @@ import {mergeFacetFilters} from '@docsearch/react/utils';
 import {useAlgoliaContextualFacetFilters} from './useAlgoliaContextualFacetFilters';
 import type {DocSearchProps} from './types';
 import type {DocSearchIndex} from '@docsearch/react';
+import type {AlgoliaIndex} from '@docusaurus/theme-search-algolia';
 import type {FacetFilters} from 'algoliasearch/lite';
 
-type IndexInput = string | DocSearchIndex;
+type IndexInput = string | AlgoliaIndex;
 
 type NormalizeOptions = {
   contextualFacetFilters: FacetFilters;
   contextualSearch?: boolean;
 };
+
+// The per-index option overrides the global `algolia.contextualSearch`
+export function isIndexContextualSearchEnabled(
+  index: IndexInput | undefined,
+  contextualSearch: boolean | undefined,
+): boolean {
+  if (typeof index === 'object' && index.contextualSearch !== undefined) {
+    return index.contextualSearch;
+  }
+  return contextualSearch ?? false;
+}
 
 export function normalizeIndex(
   index: IndexInput,
@@ -28,10 +40,15 @@ export function normalizeIndex(
   const configFacetFilters: FacetFilters =
     normalizedIndex.searchParameters?.facetFilters ?? [];
 
-  const facetFilters: FacetFilters = contextualSearch
+  const facetFilters: FacetFilters = isIndexContextualSearchEnabled(
+    index,
+    contextualSearch,
+  )
     ? (mergeFacetFilters(contextualFacetFilters, configFacetFilters) ?? [])
     : configFacetFilters;
 
+  // Only forward DocSearch options: strip Docusaurus-only ones
+  // such as the per-index `contextualSearch`
   return {
     name: normalizedIndex.name,
     searchParameters: {

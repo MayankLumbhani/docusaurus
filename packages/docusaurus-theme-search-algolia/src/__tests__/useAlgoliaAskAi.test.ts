@@ -11,13 +11,13 @@ import {
   buildAskAiSearchParameters,
   useAlgoliaAskAi,
 } from '../client/useAlgoliaAskAi';
-import {useAlgoliaContextualFacetFiltersIfEnabled} from '../client/useAlgoliaContextualFacetFilters';
+import {useAlgoliaContextualFacetFilters} from '../client/useAlgoliaContextualFacetFilters';
 import type {DocSearchProps} from '../client/types';
 import type {FacetFilters} from 'algoliasearch/lite';
 import type {AskAiConfig} from '@docusaurus/theme-search-algolia';
 
 vi.mock('../client/useAlgoliaContextualFacetFilters', () => ({
-  useAlgoliaContextualFacetFiltersIfEnabled: vi.fn(),
+  useAlgoliaContextualFacetFilters: vi.fn(),
 }));
 
 const contextualFacetFilters: FacetFilters = [
@@ -125,9 +125,58 @@ describe('buildAskAiSearchParameters', () => {
   });
 });
 
+describe('buildAskAiSearchParameters per-index contextualSearch', () => {
+  it('skips the contextual facetFilters for an opted-out index', () => {
+    expect(
+      buildAskAiSearchParameters(
+        {
+          agentId: 'agent',
+          indices: ['docs', 'api-reference'],
+          searchParameters: {
+            'api-reference': {facetFilters: ['type:content']},
+          },
+        },
+        contextualFacetFilters,
+        {
+          contextualSearch: true,
+          indices: ['docs', {name: 'api-reference', contextualSearch: false}],
+        },
+      ),
+    ).toEqual({
+      agentId: 'agent',
+      indices: ['docs', 'api-reference'],
+      searchParameters: {
+        docs: {facetFilters: contextualFacetFilters},
+        'api-reference': {facetFilters: ['type:content']},
+      },
+    });
+  });
+
+  it('adds the contextual facetFilters for an opted-in index', () => {
+    expect(
+      buildAskAiSearchParameters(
+        {agentId: 'agent', indices: ['docs', 'other']},
+        contextualFacetFilters,
+        {
+          contextualSearch: false,
+          indices: [{name: 'docs', contextualSearch: true}],
+        },
+      ),
+    ).toEqual({
+      agentId: 'agent',
+      indices: ['docs', 'other'],
+      searchParameters: {
+        docs: {facetFilters: contextualFacetFilters},
+        // Not in the search indices: follows the global option
+        other: {},
+      },
+    });
+  });
+});
+
 describe('useAlgoliaAskAi', () => {
   afterEach(() => {
-    vi.mocked(useAlgoliaContextualFacetFiltersIfEnabled).mockReset();
+    vi.mocked(useAlgoliaContextualFacetFilters).mockReset();
   });
 
   function renderUseAlgoliaAskAi(props: Partial<DocSearchProps>) {
@@ -161,10 +210,11 @@ describe('useAlgoliaAskAi', () => {
   });
 
   it('handles Ask AI with the contextual facetFilters', () => {
-    vi.mocked(useAlgoliaContextualFacetFiltersIfEnabled).mockReturnValue(
+    vi.mocked(useAlgoliaContextualFacetFilters).mockReturnValue(
       contextualFacetFilters,
     );
     const {result} = renderUseAlgoliaAskAi({
+      contextualSearch: true,
       askAi: {agentId: 'agent', indices: ['index-1']},
     });
 

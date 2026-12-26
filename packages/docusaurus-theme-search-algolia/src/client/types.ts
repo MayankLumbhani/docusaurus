@@ -6,8 +6,10 @@
  */
 
 import type {DocSearchAIProps, DocSearchAskAi} from '@docsearch/react';
+import type {AlgoliaIndex} from '@docusaurus/theme-search-algolia';
 
-export type DocSearchProps = Omit<DocSearchAIProps, 'askAi'> & {
+export type DocSearchProps = Omit<DocSearchAIProps, 'askAi' | 'indices'> & {
+  indices: Array<string | AlgoliaIndex>;
   contextualSearch?: boolean;
   externalUrlRegex?: string;
   searchPagePath: boolean | string;

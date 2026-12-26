@@ -211,6 +211,34 @@ describe('validateThemeConfig', () => {
       );
     });
 
+    it('accepts a per-index contextualSearch option', () => {
+      const algolia: AlgoliaInput = {
+        appId: 'BH4D9OD16A',
+        apiKey: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6',
+        indices: ['docs', {name: 'api-reference', contextualSearch: false}],
+      };
+      expect(testValidateThemeConfig(algolia)).toEqual({
+        algolia: {
+          ...DEFAULT_CONFIG,
+          ...algolia,
+        },
+      });
+    });
+
+    it('rejects a non-boolean per-index contextualSearch option', () => {
+      const algolia: AlgoliaInput = {
+        appId: 'BH4D9OD16A',
+        apiKey: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6',
+        indices: [
+          // @ts-expect-error: expected type error
+          {name: 'api-reference', contextualSearch: 'false'},
+        ],
+      };
+      expect(() => testValidateThemeConfig(algolia)).toThrow(
+        '"algolia.indices[0].contextualSearch" must be a boolean',
+      );
+    });
+
     it('rejects an index object without a name', () => {
       const algolia: AlgoliaInput = {
         appId: 'BH4D9OD16A',

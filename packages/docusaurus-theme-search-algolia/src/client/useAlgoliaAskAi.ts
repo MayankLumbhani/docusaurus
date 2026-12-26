@@ -7,7 +7,8 @@
 
 import {useCallback, useMemo, useState} from 'react';
 import {mergeFacetFilters} from '@docsearch/react/utils';
-import {useAlgoliaContextualFacetFiltersIfEnabled} from './useAlgoliaContextualFacetFilters';
+import {useAlgoliaContextualFacetFilters} from './useAlgoliaContextualFacetFilters';
+import {isIndexContextualSearchEnabled} from './useNormalizeIndices';
 import type {DocSearchProps} from './types';
 import type {FacetFilters} from 'algoliasearch/lite';
 import type {AskAiConfig} from '@docusaurus/theme-search-algolia';
@@ -31,6 +32,13 @@ type UseAskAiResult = {
 export function buildAskAiSearchParameters(
   askAi: AskAiConfig | undefined,
   contextualSearchFilters: FacetFilters | undefined,
+  // The search indices config: an Ask AI index matching one of them
+  // follows its per-index contextualSearch option, falling back to
+  // the global one. Without it, the filters apply to every index.
+  contextualSearchOptions?: Pick<
+    DocSearchProps,
+    'indices' | 'contextualSearch'
+  >,
 ): AskAiConfig | undefined {
   if (!askAi) {
     return undefined;
@@ -48,12 +56,22 @@ export function buildAskAiSearchParameters(
   const searchParameters = Object.fromEntries(
     [...indices].map((indexName) => {
       const params = askAi.searchParameters?.[indexName];
+      const matchingIndex = contextualSearchOptions?.indices.find(
+        (index) =>
+          (typeof index === 'string' ? index : index.name) === indexName,
+      );
+      const contextualSearchEnabled = contextualSearchOptions
+        ? isIndexContextualSearchEnabled(
+            matchingIndex,
+            contextualSearchOptions.contextualSearch,
+          )
+        : contextualSearchFilters !== undefined;
       return [
         indexName,
         {
           ...params,
           facetFilters: mergeFacetFilters(
-            contextualSearchFilters,
+            contextualSearchEnabled ? contextualSearchFilters : undefined,
             params?.facetFilters,
           ),
         },
@@ -65,14 +83,22 @@ export function buildAskAiSearchParameters(
 }
 
 export function useAlgoliaAskAi(
-  props: Pick<DocSearchProps, 'askAi'>,
+  props: Pick<DocSearchProps, 'askAi' | 'indices' | 'contextualSearch'>,
 ): UseAskAiResult {
   const [isAskAiActive, setIsAskAiActive] = useState(false);
-  const contextualSearchFilters = useAlgoliaContextualFacetFiltersIfEnabled();
+  const contextualSearchFilters = useAlgoliaContextualFacetFilters();
 
   const askAi = useMemo(() => {
-    return buildAskAiSearchParameters(props.askAi, contextualSearchFilters);
-  }, [props.askAi, contextualSearchFilters]);
+    return buildAskAiSearchParameters(props.askAi, contextualSearchFilters, {
+      indices: props.indices,
+      contextualSearch: props.contextualSearch,
+    });
+  }, [
+    props.askAi,
+    props.indices,
+    props.contextualSearch,
+    contextualSearchFilters,
+  ]);
 
   const canHandleAskAi = Boolean(askAi);
 

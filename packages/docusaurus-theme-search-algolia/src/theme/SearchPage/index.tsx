@@ -26,13 +26,14 @@ import {
 import Translate, {translate} from '@docusaurus/Translate';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import {
+  isIndexContextualSearchEnabled,
   useAlgoliaThemeConfig,
   useSearchResultUrlProcessor,
   useSearchQueryString,
 } from '@docusaurus/theme-search-algolia/client';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
-import type {DocSearchIndex} from '@docsearch/react';
+import type {AlgoliaIndex} from '@docusaurus/theme-search-algolia';
 import styles from './styles.module.css';
 
 // Very simple pluralization: probably good enough for now
@@ -233,7 +234,7 @@ function getSearchPageTitle(searchQuery: string | undefined): string {
       });
 }
 
-function getFirstIndexName(indices: Array<string | DocSearchIndex>): string {
+function getFirstIndexName(indices: Array<string | AlgoliaIndex>): string {
   const first = indices[0]!;
   return typeof first === 'string' ? first : first.name;
 }
@@ -243,8 +244,14 @@ function SearchPageContent(): ReactNode {
     i18n: {currentLocale},
   } = useDocusaurusContext();
   const {
-    algolia: {appId, apiKey, indices, contextualSearch},
+    algolia: {appId, apiKey, indices, contextualSearch: globalContextualSearch},
   } = useAlgoliaThemeConfig();
+  // The search page only searches the first index:
+  // it follows that index's contextualSearch option
+  const contextualSearch = isIndexContextualSearchEnabled(
+    indices[0],
+    globalContextualSearch,
+  );
   const processSearchResultUrl = useSearchResultUrlProcessor();
   const documentsFoundPlural = useDocumentsFoundPlural();
 

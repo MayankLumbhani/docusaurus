@@ -140,6 +140,8 @@ const Schema = Joi.object<ThemeConfig>({
           Joi.string(),
           Joi.object({
             name: Joi.string().required(),
+            // Docusaurus-only option, overrides the global contextualSearch
+            contextualSearch: Joi.boolean().optional(),
             searchParameters: SearchParametersSchema,
           }),
         ),
